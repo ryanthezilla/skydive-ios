@@ -1,0 +1,32 @@
+version: 2.1
+
+jobs:
+  ios-build:
+    macos:
+      xcode: 27.1.0
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Prepare build tools
+          command: |
+            brew install xcodegen ripgrep
+            if ! command -v rustup >/dev/null 2>&1; then
+              curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup-init.sh
+              sh /tmp/rustup-init.sh -y --profile minimal
+            fi
+            echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> "$BASH_ENV"
+      - run:
+          name: Show Xcode
+          command: xcodebuild -version && xcode-select -p
+      - run:
+          name: Build unsigned IPA
+          command: bash Scripts/build-macos.sh
+      - store_artifacts:
+          path: .build/cell-use-demo-unsigned.ipa
+          destination: cell-use-demo-unsigned.ipa
+
+workflows:
+  skydive-ios:
+    jobs:
+      - ios-build
